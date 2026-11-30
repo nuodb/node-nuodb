@@ -8,34 +8,46 @@ Use nuodb driver to connect Node.js to a NuoDB Database.
 
 nuodb driver supports basic features of the NuoDB Database and NuoDB C++ client.
 
-## Dependencies
+## Requirements
 
-Node 22.14.0
+- Linux on x86_64 or aarch64 (ARM64), with glibc 2.28 or newer (for example RHEL 8, Debian 12, or Ubuntu 20.04 and later).
+- Node.js 22, 24, or 26. These are the versions the release pipeline builds and tests.
+- To build from source: Python 3, `make`, and a C++ compiler. Node.js 24 and 26 need C++20 support, for example GCC 12 or newer.
 
 ## Installation
 
-If you have NuoDB installed locally, skip to step 4
+The release pipeline builds a prebuilt addon for each supported Node.js version and Linux platform, bundled with the NuoDB C++ driver libraries it needs (see [CONTRIBUTING.md](CONTRIBUTING.md#release)). These prebuilds are **not published to npm yet**, so for now the driver is installed by building it from a clone.
 
-1. Download the nuodb client package.
-   The client package releases can be found here: https://github.com/nuodb/nuodb-client/releases
+1. Clone the driver.
 
-2. Extract the client package.
-   tar -xzf nuodb-client-version.lin64.tar.gz
-
-3. Set the NUODB_CLIENT_PACKAGE environment variable.
-   export NUODB_CLIENT_PACKAGE=/path/to/nuodb-client-version.lin64
-
-4. Clone the nuodb node.js driver from the git repo.
+   ```
    git clone https://github.com/nuodb/node-nuodb
+   cd node-nuodb
+   ```
 
-5. Install the driver.
-   cd node-nuodb && npm i
+2. Build it, using one of these:
 
-6. Ensure the driver is working as intended (requires NuoDB database running named test with user dba and a password dba).
+   - **With Docker:** `npm install`. The `prepare` script extracts the NuoDB client from the `nuodb/nuodb:latest` Docker image, then builds the addon.
+   - **Without Docker:** download the NuoDB C++ driver version pinned in `ci/release-matrix.json` (its SHA-256 is checked), then build:
+
+     ```
+     node scripts/fetch-cpp-client.js
+     npm ci --ignore-scripts
+     npm rebuild segfault-handler
+     npm run build
+     ```
+
+3. Check that the driver works. This needs a running NuoDB database named `test`, with user `dba` and password `dba`; see [test/README.md](test/README.md) and [CONTRIBUTING.md](CONTRIBUTING.md#development) for starting one with `make up`.
+
+   ```
    npm test
+   ```
 
-7. Import the driver into your node.js project.
-   var Driver = require('/path/to/driver/repo/nuodb');
+4. Import the driver into your Node.js project.
+
+   ```
+   var Driver = require('/path/to/node-nuodb');
+   ```
 
 ## Documentation
 
