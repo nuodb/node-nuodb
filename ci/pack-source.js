@@ -7,6 +7,10 @@ const pkg = require('../package.json');
 const prebuild = require('./prebuild');
 
 function main() {
+  const npmMajor = Number(execFileSync('npm', ['--version'], { encoding: 'utf8' }).split('.')[0]);
+  if (npmMajor < 11) {
+    throw new Error('npm ' + npmMajor + ' runs the prepare script during npm pack --ignore-scripts; use npm 11 or later');
+  }
   const outDir = path.resolve(process.argv[2] || 'source');
   fs.mkdirSync(outDir, { recursive: true });
   const output = execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', outDir],
