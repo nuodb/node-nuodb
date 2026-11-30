@@ -2,3 +2,5 @@
 build/
 node_modules/
 .nuodb_client_tmp/
+workspace/
+release-bundle/

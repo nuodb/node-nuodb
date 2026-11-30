@@ -1,0 +1,121 @@
+name: Release pipeline (reusable)
+
+on:
+  workflow_call:
+    outputs:
+      package_version:
+        description: Version from the assembled release manifest
+        value: ${{ jobs.assemble_release_bundle.outputs.package_version }}
+      prerelease:
+        description: Pre-release flag from the assembled release manifest
+        value: ${{ jobs.assemble_release_bundle.outputs.prerelease }}
+
+permissions:
+  contents: read
+
+jobs:
+  build_source:
+    name: Build source archive
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node ci/pack-source.js workspace/source
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source
+          path: workspace/source/*.tar.gz
+          retention-days: 14
+
+  prebuild_linux:
+    name: Prebuild (${{ matrix.target }}, node ${{ matrix.node }})
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [linux-x86_64, linux-aarch64]
+        node: [22, 24, 26]
+        include:
+          - target: linux-x86_64
+            runner: ubuntu-24.04
+            image: quay.io/pypa/manylinux_2_28_x86_64
+          - target: linux-aarch64
+            runner: ubuntu-24.04-arm
+            image: quay.io/pypa/manylinux_2_28_aarch64
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
+    env:
+      PYTHON: /opt/python/cp312-cp312/bin/python3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Node.js ${{ matrix.node }}
+        run: |
+          dnf install -y libatomic
+          bash ci/install-node.sh ${{ matrix.node }}
+      - name: Fetch the pinned NuoDB C++ driver
+        run: node scripts/fetch-cpp-client.js
+      - name: Build the addon
+        run: |
+          npm ci --ignore-scripts
+          npm run build -- --nuodb_prebuild=true
+      - name: Package and load the prebuild
+        run: |
+          prebuild=$(node ci/pack-prebuild.js workspace/prebuilds)
+          node ci/load-prebuild.js "$prebuild"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prebuild-${{ matrix.target }}-node${{ matrix.node }}
+          path: workspace/prebuilds/*.tar.gz
+          retention-days: 14
+
+  assemble_release_bundle:
+    name: Validate and assemble release bundle
+    needs:
+      - build_source
+      - prebuild_linux
+    runs-on: ubuntu-24.04
+    outputs:
+      package_version: ${{ steps.manifest.outputs.version }}
+      prerelease: ${{ steps.manifest.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: prebuild-*
+          path: incoming/prebuilds
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: source
+          path: incoming/source
+      - name: Validate the prebuild matrix and record GitHub Actions provenance
+        run: |
+          mkdir -p release-bundle/dist
+          cp incoming/source/*.tar.gz incoming/prebuilds/*.tar.gz release-bundle/dist/
+          node ci/release-bundle.js release-bundle
+          (cd release-bundle && sha256sum --check SHA256SUMS)
+          tar -czf release-bundle.tar.gz -C release-bundle .
+      - name: Export manifest version and pre-release flag
+        id: manifest
+        run: |
+          node -p "const m = require('./release-bundle/manifest.json'); 'version=' + m.version + '\nprerelease=' + m.prerelease" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gha-release-bundle-dist
+          path: release-bundle/dist/*
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gha-release-bundle
+          path: release-bundle.tar.gz
+          retention-days: 90

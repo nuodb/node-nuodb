@@ -42,25 +42,34 @@
         "-g",
         "-Wall",
         "-Werror",
-        "-Wextra",
-        "-std=c++17"
+        "-Wextra"
       ],
       "variables": {
-        "nuodb_client_package": "<!(node -p \"process.cwd() + '/.nuodb_client_tmp'\")"
+        "nuodb_client_package": "<!(node -p \"process.cwd() + '/.nuodb_client_tmp'\")",
+        "nuodb_prebuild%": "false"
       },
       "include_dirs": [
         "src",
         "<(nuodb_client_package)/include/",
         "<!(node -e \"require('nan')\")"
       ],
+      "ldflags": [
+        "-Wl,-rpath,'$$ORIGIN'"
+      ],
       "libraries": [
         "-g",
         "-ldl",
         "-lpthread",
-        "-Wl,-rpath,<(nuodb_client_package)/lib64",
         "-L<(nuodb_client_package)/lib64",
         "-lNuoRemote",
         "-lrt"
+      ],
+      "conditions": [
+        ["nuodb_prebuild!='true'", {
+          "libraries": [
+            "-Wl,-rpath,<(nuodb_client_package)/lib64"
+          ]
+        }]
       ]
     }
   ]

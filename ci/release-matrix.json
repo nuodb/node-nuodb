@@ -1,0 +1,24 @@
+{
+  "package": "nuodb",
+  "artifact_prefix": "node-nuodb",
+  "nuodb_client": {
+    "version": "2026.2",
+    "base_url": "https://github.com/nuodb/nuodb-client/releases/download/v2026.2",
+    "assets": {
+      "linux-x86_64": {
+        "file": "nuodb-cpp-driver-2026.2.lin-x64.tar.gz",
+        "sha256": "290d95f8e2933d3b407cabfd70ef2acf2cb3ae0f1083b7b902d91d96e28a2753"
+      },
+      "linux-aarch64": {
+        "file": "nuodb-cpp-driver-2026.2.lin-arm64.tar.gz",
+        "sha256": "1e48451c1170814f15169d50e38c387b52320cc4b814a146d4d3962aaa0d4a00"
+      }
+    }
+  },
+  "node": [
+    { "major": 22, "abi": 127 },
+    { "major": 24, "abi": 137 },
+    { "major": 26, "abi": 147 }
+  ],
+  "targets": ["linux-x86_64", "linux-aarch64"]
+}

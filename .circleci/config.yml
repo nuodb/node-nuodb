@@ -63,6 +63,132 @@ jobs:
       - store_artifacts:
           path: /tmp/coverage
           destination: coverage-smoke-report
+
+  build_source:
+    docker:
+      - image: cimg/node:22.15
+    resource_class: small
+    steps:
+      - checkout
+      - run:
+          name: Build the source archive
+          command: node ci/pack-source.js workspace/source
+      - persist_to_workspace:
+          root: workspace
+          paths: [source]
+      - store_artifacts:
+          path: workspace/source
+
+  prebuild_linux:
+    parameters:
+      arch:
+        type: enum
+        enum: [x86_64, aarch64]
+      resource_class:
+        type: enum
+        enum: [medium, arm.medium]
+      node:
+        type: string
+    docker:
+      - image: quay.io/pypa/manylinux_2_28_<< parameters.arch >>
+    resource_class: << parameters.resource_class >>
+    environment:
+      PYTHON: /opt/python/cp312-cp312/bin/python3
+    steps:
+      - checkout
+      - run:
+          name: Install Node.js << parameters.node >>
+          command: |
+            dnf install -y libatomic
+            bash ci/install-node.sh << parameters.node >>
+      - run:
+          name: Fetch the pinned NuoDB C++ driver
+          command: node scripts/fetch-cpp-client.js
+      - run:
+          name: Build the addon
+          command: |
+            npm ci --ignore-scripts
+            npm run build -- --nuodb_prebuild=true
+      - run:
+          name: Package and load the prebuild
+          command: |
+            prebuild=$(node ci/pack-prebuild.js workspace/prebuilds/linux-<< parameters.arch >>-node<< parameters.node >>)
+            node ci/load-prebuild.js "$prebuild"
+      - persist_to_workspace:
+          root: workspace
+          paths: [prebuilds/linux-<< parameters.arch >>-node<< parameters.node >>]
+      - store_artifacts:
+          path: workspace/prebuilds
+
+  prebuild_load:
+    parameters:
+      arch:
+        type: enum
+        enum: [x86_64, aarch64]
+      resource_class:
+        type: enum
+        enum: [small, arm.medium]
+      node:
+        type: string
+    docker:
+      - image: node:<< parameters.node >>-bookworm-slim
+    resource_class: << parameters.resource_class >>
+    steps:
+      - checkout
+      - attach_workspace:
+          at: workspace
+      - run:
+          name: Load the prebuild without a compiler or NuoDB client
+          command: node ci/load-prebuild.js workspace/prebuilds/linux-<< parameters.arch >>-node<< parameters.node >>/*.tar.gz
+
+  prebuild_smoke_tests:
+    parameters:
+      node:
+        type: string
+    docker:
+      - image: cimg/node:22.15
+    resource_class: 'medium+'
+    environment:
+      DOCKER_BUILDKIT: 'false'
+    steps:
+      - checkout
+      - setup_remote_docker
+      - attach_workspace:
+          at: workspace
+      - run:
+          name: Start NuoDB test database and run tests against the prebuild
+          command: |
+            make up
+            make prebuild-tests NODE_MAJOR=<< parameters.node >> \
+              PREBUILD="$(ls workspace/prebuilds/linux-x86_64-node<< parameters.node >>/*.tar.gz)"
+      - run:
+          name: Make sure we clean the test environment
+          command: make dn
+          when: always
+
+  assemble_release_bundle:
+    docker:
+      - image: cimg/node:22.15
+    resource_class: small
+    environment:
+      RELEASE_PIPELINE_ID: << pipeline.id >>
+      RELEASE_PIPELINE_NUMBER: << pipeline.number >>
+    steps:
+      - checkout
+      - attach_workspace:
+          at: workspace
+      - run:
+          name: Validate the prebuild matrix and record CircleCI provenance
+          command: |
+            mkdir -p release-bundle/dist
+            cp workspace/source/*.tar.gz workspace/prebuilds/*/*.tar.gz release-bundle/dist/
+            node ci/release-bundle.js release-bundle
+            (cd release-bundle && sha256sum --check SHA256SUMS)
+            tar -czf release-bundle.tar.gz -C release-bundle .
+      - store_artifacts:
+          path: release-bundle.tar.gz
+          destination: release-bundle.tar.gz
+
 parameters:
   run-nightly-tests:
     type: boolean
@@ -77,6 +203,69 @@ workflows:
       - coverage_smoke:
           context:
             - common-config
+
+  build_release_bundle:
+    jobs:
+      - build_source:
+          filters: &release-filters
+            tags:
+              only: /^v.*/
+      - prebuild_linux:
+          name: prebuild-linux-x86_64-node<< matrix.node >>
+          arch: x86_64
+          resource_class: medium
+          matrix:
+            parameters:
+              node: ["22", "24", "26"]
+          filters: *release-filters
+      - prebuild_linux:
+          name: prebuild-linux-aarch64-node<< matrix.node >>
+          arch: aarch64
+          resource_class: arm.medium
+          matrix:
+            parameters:
+              node: ["22", "24", "26"]
+          filters: *release-filters
+      - prebuild_load:
+          name: load-linux-x86_64-node<< matrix.node >>
+          arch: x86_64
+          resource_class: small
+          matrix:
+            parameters:
+              node: ["22", "24", "26"]
+          requires: [prebuild-linux-x86_64-node<< matrix.node >>]
+          filters: *release-filters
+      - prebuild_load:
+          name: load-linux-aarch64-node<< matrix.node >>
+          arch: aarch64
+          resource_class: arm.medium
+          matrix:
+            parameters:
+              node: ["22", "24", "26"]
+          requires: [prebuild-linux-aarch64-node<< matrix.node >>]
+          filters: *release-filters
+      - prebuild_smoke_tests:
+          name: smoke-tests-linux-x86_64-node<< matrix.node >>
+          matrix:
+            parameters:
+              node: ["22", "24", "26"]
+          requires: [prebuild-linux-x86_64-node<< matrix.node >>]
+          filters: *release-filters
+          context:
+            - common-config
+      - assemble_release_bundle:
+          requires:
+            - build_source
+            - load-linux-x86_64-node22
+            - load-linux-x86_64-node24
+            - load-linux-x86_64-node26
+            - load-linux-aarch64-node22
+            - load-linux-aarch64-node24
+            - load-linux-aarch64-node26
+            - smoke-tests-linux-x86_64-node22
+            - smoke-tests-linux-x86_64-node24
+            - smoke-tests-linux-x86_64-node26
+          filters: *release-filters
 
   run_nightly_tests:
     when:

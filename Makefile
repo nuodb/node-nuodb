@@ -58,6 +58,16 @@ this-coverage: build
 	docker volume create valgrind
 	docker run ${TTY} --env-file .env --cap-add=SYS_PTRACE --memory 1g --volume cores:/cores --volume valgrind:/valgrind --volume $(shell pwd)/coverage:/coverage --name test --rm --network nuodb-net nuodb/node-nuodb:$(VERSION)-build npm run this-coverage
 
+#:help: prebuild-tests       | Runs the smoke tests against a packaged prebuild (PREBUILD=<file.tar.gz> NODE_MAJOR=<n>).
+.PHONY: prebuild-tests
+prebuild-tests:
+	test -f "$(PREBUILD)" && test -n "$(NODE_MAJOR)"
+	docker network create nuodb-net || true
+	rm -rf .prebuild-test && mkdir -p .prebuild-test
+	cp "$(PREBUILD)" .prebuild-test/prebuild.tar.gz
+	docker buildx build -f dockers/prebuild-test/Dockerfile --build-arg NODE_MAJOR=$(NODE_MAJOR) -t nuodb/node-nuodb:$(VERSION)-prebuild-test .
+	docker run ${TTY} --env-file .env --name test --rm --network nuodb-net nuodb/node-nuodb:$(VERSION)-prebuild-test
+
 #:help: nightly-tests        | Runs the `test-nightly` target which takes longer to run.
 .PHONY: nightly-tests
 nightly-tests: build

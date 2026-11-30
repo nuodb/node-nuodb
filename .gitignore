@@ -12,3 +12,7 @@ crash.log
 lib/nuodb_nodejs.log
 node_modules/
 .nuodb_client_tmp/
+.prebuild-test/
+workspace/
+release-bundle/
+release-bundle.tar.gz
