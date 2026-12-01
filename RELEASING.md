@@ -193,11 +193,15 @@ repository.
 A maintainer of the `nuodb` npm organization does this once, on npmjs.com or with npm 11.15.0 or later:
 
 1. Create the `nuodb` organization if it does not exist, so that the `@nuodb` scope can be published to.
-2. Create the two platform packages. A trusted publisher can only be added to a package that exists. Run
-   `npm stage publish <tarball>` once for each from a local login, using the tarballs that
-   `release-pipeline.yml` uploads as the `npm-packages` artifact. This creates the package with a public
-   `0.0.0-stage` placeholder. Then reject the staged version with `npm stage reject`, so that `release.yml`
-   can stage the same version.
+2. Create the two platform packages. A trusted publisher can only be added to a package that exists.
+   Staging a first version creates the package with a `0.0.0-stage` placeholder, but rejecting that staged
+   version unpublishes the placeholder, which removes the package and blocks publishing to that name for
+   24 hours. Instead, from a local login, publish a placeholder `0.0.0` version of each, which contains only a
+   `package.json` and a `README.md`, with `npm publish <tarball>`. Use a version that no release will use,
+   so that `release.yml` can stage the real one. The placeholder becomes the `latest` dist-tag until the
+   first non-prerelease version is approved; `nuodb` pins its platform packages to its own version, so the
+   placeholder is never installed through it. Deprecate it with
+   `npm deprecate <package>@0.0.0 "<message>"` if you want.
 3. For each of the three packages, add a GitHub Actions trusted publisher with organization `nuodb`,
    repository `node-nuodb`, workflow filename `release.yml`, and environment `npm`. Leave `npm publish`
    disallowed, so that the trusted publisher can only stage.
