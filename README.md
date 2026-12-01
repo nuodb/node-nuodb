@@ -45,7 +45,7 @@ On other platforms or Node.js versions, and when optional dependencies are skipp
      npm run build
      ```
 
-3. Check that the driver works. This needs a running NuoDB database named `test`, with user `dba` and password `dba`; see [test/README.md](test/README.md) and [CONTRIBUTING.md](CONTRIBUTING.md#development) for starting one with `make up`.
+3. Check that the driver works. This needs a running NuoDB database named `test`, with user `dba` and password `dba`; see [test/README.md](test/README.md) for starting one with `make up`.
 
    ```
    npm test
