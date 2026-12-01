@@ -16,6 +16,11 @@ used most are:
 | `make smoke-tests` | Build the driver in Docker and run the smoke test suite |
 | `make prebuild-tests PREBUILD=<archive> NODE_MAJOR=<n>` | Run the smoke test suite against a prebuilt archive, without compiling |
 
+To start the test database with `make up`, provide a NuoDB limited license in one of two ways:
+
+- `NUODB_LIMITED_LICENSE`: path to the license file on disk
+- `NUODB_LIMITED_LICENSE_CONTENT`: the license file contents encoded as base64 (typical for CI secrets)
+
 ## Release
 
 Record the changes for each release in [CHANGELOG.md](CHANGELOG.md).
