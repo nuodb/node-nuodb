@@ -16,7 +16,15 @@ nuodb driver supports basic features of the NuoDB Database and NuoDB C++ client.
 
 ## Installation
 
-The release pipeline builds a prebuilt addon for each supported Node.js version and Linux platform, bundled with the NuoDB C++ driver libraries it needs (see [CONTRIBUTING.md](CONTRIBUTING.md#release)). These prebuilds are **not published to npm yet**, so for now the driver is installed by building it from a clone.
+```
+npm install nuodb
+```
+
+On Linux x86_64 and aarch64 with glibc, npm also installs `@nuodb/nuodb-linux-x64-gnu` or `@nuodb/nuodb-linux-arm64-gnu`. These hold a prebuilt addon for each supported Node.js version, bundled with the NuoDB C++ driver libraries it needs, so nothing is compiled. Release candidates are published under the `next` tag: `npm install nuodb@next`.
+
+On other platforms or Node.js versions, and when optional dependencies are skipped (`--omit=optional`), the install downloads the pinned NuoDB C++ driver and builds the addon from source, which needs the build tools listed above. See [RELEASING.md](RELEASING.md#npm-packages) for how the packages are built and published.
+
+### Building from a clone
 
 1. Clone the driver.
 
@@ -27,7 +35,7 @@ The release pipeline builds a prebuilt addon for each supported Node.js version 
 
 2. Build it, using one of these:
 
-   - **With Docker:** `npm install`. The `prepare` script extracts the NuoDB client from the `nuodb/nuodb:latest` Docker image, then builds the addon.
+   - **With Docker:** `npm install`. The install script downloads the pinned NuoDB C++ driver and builds the addon. Then the `prepare` script extracts the NuoDB client from the `nuodb/nuodb:latest` Docker image and builds the addon again against it.
    - **Without Docker:** download the NuoDB C++ driver version pinned in `ci/release-matrix.json` (its SHA-256 is checked), then build:
 
      ```

@@ -1,9 +1,6 @@
 name: GHA build compare (CircleCI parity)
 
 on:
-  push:
-    tags:
-      - v*
   workflow_dispatch:
 
 permissions:

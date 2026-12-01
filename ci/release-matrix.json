@@ -20,5 +20,9 @@
     { "major": 24, "abi": 137 },
     { "major": 26, "abi": 147 }
   ],
-  "targets": ["linux-x86_64", "linux-aarch64"]
+  "targets": ["linux-x86_64", "linux-aarch64"],
+  "npm_packages": {
+    "linux-x86_64": { "name": "@nuodb/nuodb-linux-x64-gnu", "os": "linux", "cpu": "x64", "libc": "glibc" },
+    "linux-aarch64": { "name": "@nuodb/nuodb-linux-arm64-gnu", "os": "linux", "cpu": "arm64", "libc": "glibc" }
+  }
 }

@@ -40,6 +40,9 @@ function main() {
     for (const lib of libs) {
       fs.copyFileSync(path.join(libDir, lib), path.join(dir, lib));
     }
+    for (const [from, to] of Object.entries(prebuild.CLIENT_NOTICES)) {
+      fs.copyFileSync(path.join(prebuild.CLIENT_DIR, from), path.join(dir, to));
+    }
     const info = {
       package: pkg.name,
       version: pkg.version,
@@ -47,7 +50,7 @@ function main() {
       node_abi: abi,
       node_version: process.versions.node,
       nuodb_client: client.version,
-      files: [prebuild.ADDON].concat(libs),
+      files: [prebuild.ADDON].concat(libs, Object.values(prebuild.CLIENT_NOTICES)),
     };
     fs.writeFileSync(path.join(dir, prebuild.PREBUILD_INFO), JSON.stringify(info, null, 2) + '\n');
 

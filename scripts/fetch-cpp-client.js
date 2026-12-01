@@ -41,7 +41,7 @@ async function main() {
     fs.rmSync(work, { recursive: true, force: true });
   }
 
-  for (const required of ['include/NuoDB.h', 'lib64/libNuoRemote.so']) {
+  for (const required of ['include/NuoDB.h', 'lib64/libNuoRemote.so'].concat(Object.keys(prebuild.CLIENT_NOTICES))) {
     if (!fs.existsSync(path.join(prebuild.CLIENT_DIR, required))) {
       throw new Error(asset.file + ' has no ' + required);
     }

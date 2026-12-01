@@ -19,6 +19,10 @@ const CLIENT_LIBS = [
   /^libicui18n\.so\.\d+$/,
   /^libicuuc\.so\.\d+$/,
 ];
+const CLIENT_NOTICES = {
+  'README.txt': 'NUODB-CLIENT-README.txt',
+  'doc/nuoremote/README.txt': 'NUODB-CLIENT-NUOREMOTE-README.txt',
+};
 const ELF_MACHINES = { 'linux-x86_64': 62, 'linux-aarch64': 183 };
 const HOST_TARGETS = { 'linux-x64': 'linux-x86_64', 'linux-arm64': 'linux-aarch64' };
 const VERSION = /^\d+\.\d+\.\d+(?:-rc\.[1-9]\d*)?$/;
@@ -48,6 +52,14 @@ function prebuildStem(version, abi, target) {
 
 function sourceName(version) {
   return MATRIX.artifact_prefix + '-' + version + '-source.tar.gz';
+}
+
+function npmOptionalDependencies(version) {
+  const deps = {};
+  for (const target of MATRIX.targets) {
+    deps[MATRIX.npm_packages[target].name] = version;
+  }
+  return deps;
 }
 
 function parsePrebuildName(name) {
@@ -146,6 +158,17 @@ function tar(args) {
   return execFileSync('tar', args, { maxBuffer: 1024 * 1024 * 1024 });
 }
 
+function npmPack(cwd, outDir, name) {
+  const output = execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', outDir],
+    { cwd, encoding: 'utf8' });
+  const result = JSON.parse(output);
+  const packed = Array.isArray(result) ? result[0] : result[name];
+  if (!packed || !packed.filename) {
+    throw new Error('Unexpected npm pack --json output');
+  }
+  return path.join(outDir, packed.filename);
+}
+
 function run(main) {
   Promise.resolve()
     .then(main)
@@ -164,12 +187,14 @@ module.exports = {
   ADDON_EXPORTS,
   PREBUILD_INFO,
   RUNPATH,
+  CLIENT_NOTICES,
   ELF_MACHINES,
   VERSION,
   hostTarget,
   nodeEntry,
   prebuildStem,
   sourceName,
+  npmOptionalDependencies,
   parsePrebuildName,
   clientLibs,
   isClientLib,
@@ -177,5 +202,6 @@ module.exports = {
   elfMachine,
   elfRunpath,
   tar,
+  npmPack,
   run,
 };

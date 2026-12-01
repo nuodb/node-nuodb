@@ -14,7 +14,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git://github.com/nuodb/node-nuodb.git"
+    "url": "git+https://github.com/nuodb/node-nuodb.git"
   },
   "bugs": {
     "url": "git://github.com/nuodb/node-nuodb/issues"
@@ -43,6 +43,7 @@
     "should": "^13.2.3"
   },
   "scripts": {
+    "install": "node scripts/install.js",
     "prepare": "bash scripts/fetch-client-from-docker.sh && npm run build",
     "build": "node-gyp rebuild --release",
     "mocha-list": "mocha",

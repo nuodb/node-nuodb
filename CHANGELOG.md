@@ -6,8 +6,13 @@ Changes since 4.2.1:
 
 * Build prebuilt addons for Node.js 22, 24, and 26 on Linux x86_64 and aarch64, named
   `node-nuodb-<version>-v<abi>-<target>.tar.gz`. Each one bundles `libNuoRemote.so` and the ICU
-  libraries from the NuoDB C++ driver 2026.2 and loads them from its own directory. The prebuilds
-  are built and tested in CI but not yet published to npm.
+  libraries from the NuoDB C++ driver 2026.2 and loads them from its own directory.
+* Publish the prebuilds to npm as `@nuodb/nuodb-linux-x64-gnu` and `@nuodb/nuodb-linux-arm64-gnu`,
+  optional dependencies of `nuodb`, so that `npm install nuodb` needs no compiler for the driver addon
+  on supported platforms. Elsewhere, the install downloads the pinned NuoDB C++ driver and builds the
+  addon from source, without Docker.
+* Release from GitHub Actions on a version tag with `release.yml`, using npm trusted publishing (OIDC)
+  and staged publishing instead of an npm token.
 * Assemble a validated release bundle with `manifest.json` and `SHA256SUMS`, recording the CI run
   that produced it.
 * Add `scripts/fetch-cpp-client.js`, which downloads the pinned NuoDB C++ driver and checks its

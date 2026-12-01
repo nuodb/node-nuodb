@@ -109,6 +109,13 @@ jobs:
         id: manifest
         run: |
           node -p "const m = require('./release-bundle/manifest.json'); 'version=' + m.version + '\nprerelease=' + m.prerelease" >> "$GITHUB_OUTPUT"
+      - name: Pack the npm platform packages
+        run: node ci/pack-npm.js release-bundle npm-packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-packages
+          path: npm-packages/*.tgz
+          retention-days: 90
       - uses: actions/upload-artifact@v4
         with:
           name: gha-release-bundle-dist

@@ -11,6 +11,8 @@ const SOURCE_FILES = [
   'index.js',
   'binding.gyp',
   'lib/index.js',
+  'lib/addon.js',
+  'scripts/install.js',
   'scripts/fetch-cpp-client.js',
   'ci/prebuild.js',
   'ci/release-matrix.json',
@@ -31,6 +33,14 @@ function validateSource(file) {
   }
   if (path.basename(file) !== prebuild.sourceName(pkg.version)) {
     throw new Error('Source archive name does not match version ' + pkg.version + ': ' + path.basename(file));
+  }
+  const optional = JSON.stringify(prebuild.npmOptionalDependencies(pkg.version));
+  if (JSON.stringify(pkg.optionalDependencies) !== optional) {
+    throw new Error('Source archive optionalDependencies must be ' + optional + ', found ' +
+      JSON.stringify(pkg.optionalDependencies));
+  }
+  if (!pkg.scripts || pkg.scripts.install !== 'node scripts/install.js') {
+    throw new Error('Source archive must run scripts/install.js on install');
   }
   const gyp = JSON.parse(readMember(file, 'package/binding.gyp').toString('utf8'));
   const required = SOURCE_FILES.concat(gyp.target_defaults.sources);
@@ -69,6 +79,10 @@ function validatePrebuild(file, version) {
   }
   if (info.files[0] !== prebuild.ADDON || !info.files.includes('libNuoRemote.so')) {
     throw new Error('Prebuild must contain ' + prebuild.ADDON + ' and libNuoRemote.so: ' + name);
+  }
+  const notices = Object.values(prebuild.CLIENT_NOTICES).filter(notice => !info.files.includes(notice));
+  if (notices.length) {
+    throw new Error('Prebuild is missing the NuoDB C++ driver notices ' + notices.join(', ') + ': ' + name);
   }
   for (const binary of [prebuild.ADDON, 'libNuoRemote.so']) {
     const elf = readMember(file, root + '/' + binary);

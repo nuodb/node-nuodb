@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - v*
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    uses: ./.github/workflows/release-pipeline.yml
+
+  stage_npm:
+    name: Stage npm packages
+    needs: pipeline
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Install npm with staged publishing support
+        run: npm install -g npm@11.21.3
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-packages
+          path: npm-packages
+      - uses: actions/download-artifact@v4
+        with:
+          name: gha-release-bundle-dist
+          path: dist
+      - name: Stage the platform packages, then nuodb
+        env:
+          DIST_TAG: ${{ needs.pipeline.outputs.prerelease == 'true' && 'next' || 'latest' }}
+          VERSION: ${{ needs.pipeline.outputs.package_version }}
+        run: |
+          for package in npm-packages/*.tgz; do
+            npm stage publish "$package" --tag "$DIST_TAG"
+          done
+          npm stage publish "dist/node-nuodb-$VERSION-source.tar.gz" --tag "$DIST_TAG"
