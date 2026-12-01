@@ -41,6 +41,6 @@ jobs:
           VERSION: ${{ needs.pipeline.outputs.package_version }}
         run: |
           for package in npm-packages/*.tgz; do
-            npm stage publish "$package" --tag "$DIST_TAG"
+            npm stage publish "./$package" --tag "$DIST_TAG"
           done
-          npm stage publish "dist/node-nuodb-$VERSION-source.tar.gz" --tag "$DIST_TAG"
+          npm stage publish "./dist/node-nuodb-$VERSION-source.tar.gz" --tag "$DIST_TAG"
