@@ -20,20 +20,19 @@
 
 using namespace v8;
 
-//#define ENABLE_TRACE 0
+#define ENABLE_TRACE 0
 #define DELAY_TIME 0
 
-#define LOG(msg) fprintf(stderr, "%s\n", msg);
-#define DELAY(time) std::this_thread::sleep_for(std::chrono::milliseconds(time));
+#define LOG(msg) std::fprintf(stderr, "%s\n", (msg))
+#define DELAY(time) std::this_thread::sleep_for(std::chrono::milliseconds(time))
 
-#ifdef ENABLE_TRACE
-  #ifdef DELAY_TIME > 0
-    #define TRACE(msg) DELAY(DELAY_TIME) LOG(msg)
-  #else
-    #define TRACE(msg) LOG(msg);
-  #endif
+#if defined(ENABLE_TRACE) && (ENABLE_TRACE > 0)
+    #if defined(DELAY_TIME) && (DELAY_TIME > 0)
+        #define TRACE(msg) do { DELAY(DELAY_TIME); LOG(msg); } while (0)
+    #else
+        #define TRACE(msg) do { LOG(msg); } while (0)
+    #endif
 #else
-  #define TRACE(msg)
+    #define TRACE(msg) do {} while (0)
 #endif
-
 #endif

@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <iomanip>
 #include <sstream>
+#include <cassert>
 
 #include "NuoDB.h"
 #include "NuoJsData.h"
@@ -35,6 +36,30 @@ std::string format_time_point(std::chrono::system_clock::time_point tp) {
     std::ostringstream oss;
     // Format the time as "YYYY-MM-DD HH:MM:SS"
     oss << std::put_time(&tm_struct, "%Y-%m-%d %H:%M:%S");
+    return oss.str();
+}
+
+std::string formatNanoseconds(int64_t ns_count) {
+    using namespace std::chrono;
+
+    nanoseconds ns{ns_count};
+    seconds sec = duration_cast<seconds>(ns);
+    nanoseconds subsec = ns - sec;
+
+    std::time_t tt = sec.count();
+    std::tm tm_buf{};
+
+    // Use thread-safe gmtime_r (POSIX) or gmtime_s (Windows) instead of std::gmtime
+#if defined(_WIN32)
+    gmtime_s(&tm_buf, &tt);
+#else
+    gmtime_r(&tt, &tm_buf); // Swap to localtime_r(&tt, &tm_buf) for local time
+#endif
+
+    std::ostringstream oss;
+    oss << std::put_time(&tm_buf, "%Y-%m-%d %H:%M:%S")
+        << '.' << std::setfill('0') << std::setw(9) << subsec.count();
+
     return oss.str();
 }
 
@@ -94,7 +119,7 @@ public:
         : Nan::AsyncWorker(callback), driver(driver), params(params)
     {
         TRACE("ConnectWorker::ConnectWorker");
-        data = manager.getData();
+        data = manager.getMutableData();
         COUNT_ADD(data, CONNECT_CNT);
     }
 
@@ -108,8 +133,8 @@ public:
     {
         TRACE("ConnectWorker::Execute");
         try {
-          ADD_COUNT(CONNECT_DO, DO, data)
-          SUBTRACT_COUNT(CONNECT_DO, DO, data)
+          ADD_COUNT(CONNECT_DO, DO, data);
+          SUBTRACT_COUNT(CONNECT_DO, DO, data);
           connection = driver->doConnect(params);
         } catch (std::exception& e) {
             std::string message = ErrMsg::get(ErrMsgType::errOpen, e.what());
@@ -128,7 +153,7 @@ public:
             Nan::Null(),
             object
         };
-        SUBTRACT_COUNT(CONNECT_QUE, QUE, data)
+        SUBTRACT_COUNT(CONNECT_QUE, QUE, data);
         callback->Call(2, argv, async_resource);
     }
 
@@ -189,19 +214,23 @@ NAN_METHOD(Driver::connect)
 NAN_METHOD(Driver::GetAsyncJSON) {
   try {
     NuoJsDataManager& manager = NuoJsDataManager::getInstance(false);
-    NuoJsData* data = manager.getData();
+    NuoJsData* data = manager.getMutableData();
 
     v8::Local<v8::Object> resultObj = Nan::New<v8::Object>();
-    Nan::Set(resultObj, Nan::New("timestamp").ToLocalChecked(), Nan::New(format_time_point(chrono::system_clock::now())).ToLocalChecked()); 
+    std::string formattedTime = format_time_point(std::chrono::system_clock::now());
+    Nan::Set( resultObj, Nan::New<v8::String>("timestamp").ToLocalChecked(), Nan::New<v8::String>(formattedTime).ToLocalChecked());
+    // std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count()
+    //Nan::Set(resultObj, Nan::New("timestamp").ToLocalChecked(), Nan::New(format_time_point(std::chrono::system_clock::now())).ToLocalChecked()); 
     v8::Local<v8::Array> jsonArray = Nan::New<v8::Array>(data->count.load(std::memory_order_relaxed)-1);
 
         // Create the named array of objects
         for (unsigned long i = 1; i < data->count.load(std::memory_order_relaxed); ++i) {
             v8::Local<v8::Object> item = Nan::New<v8::Object>();
-            Nan::Set(item, Nan::New("name").ToLocalChecked(), Nan::New<v8::String>(NuoJsDataNamesStrings.at(i)).ToLocalChecked());
+	    const auto& name = NuoJsDataNamesStrings.at(i);
+            Nan::Set(item, Nan::New("name").ToLocalChecked(), Nan::New<v8::String>(name.data(), static_cast<int>(name.size())).ToLocalChecked());
             Nan::Set(item, Nan::New("current").ToLocalChecked(), Nan::New<v8::Number>(data->names[i].current.load(std::memory_order_relaxed)));
             Nan::Set(item, Nan::New("high").ToLocalChecked(), Nan::New<v8::Number>(data->names[i].high.load(std::memory_order_relaxed)));
-            Nan::Set(item, Nan::New("hightime").ToLocalChecked(), Nan::New<v8::String>(format_time_point(data->names[i].hightime.load(std::memory_order_relaxed))).ToLocalChecked());
+            Nan::Set(item, Nan::New("hightime").ToLocalChecked(), Nan::New<v8::String>(formatNanoseconds(data->names[i].hightime.load(std::memory_order_relaxed))).ToLocalChecked());
             Nan::Set(item, Nan::New("total").ToLocalChecked(), Nan::New<v8::Number>(data->names[i].total.load(std::memory_order_relaxed)));
             Nan::Set(jsonArray, i-1, item);
         }

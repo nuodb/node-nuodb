@@ -206,7 +206,7 @@ class ConnectionCloseWorker : public Nan::AsyncWorker
         : Nan::AsyncWorker(callback), self(self)
      {
         TRACE("ConnectionCloseWorker::ConnectionCloseWorker");
-        data = manager.getData();
+        data = manager.getMutableData();
         COUNT_ADD(data, CONNECTIONCLOSE_CNT);
      }
 
@@ -220,8 +220,8 @@ class ConnectionCloseWorker : public Nan::AsyncWorker
      {
         TRACE("ConnectionCloseWorker::Execute");
         try {
-          ADD_COUNT(CONNECTIONCLOSE_DO, DO, data)
-          SUBTRACT_COUNT(CONNECTIONCLOSE_DO, DO, data)
+          ADD_COUNT(CONNECTIONCLOSE_DO, DO, data);
+          SUBTRACT_COUNT(CONNECTIONCLOSE_DO, DO, data);
           self->doClose();
         } catch (std::exception& e) {
             std::string message = ErrMsg::get(ErrMsgType::errFailedCloseConnection, e.what());
@@ -237,7 +237,7 @@ class ConnectionCloseWorker : public Nan::AsyncWorker
         Local<Value> argv[] = {
             Nan::Null()
         };
-        SUBTRACT_COUNT(CONNECTIONCLOSE_QUE, QUE, data)
+        SUBTRACT_COUNT(CONNECTIONCLOSE_QUE, QUE, data);
         callback->Call(1, argv, async_resource);
     }
 
@@ -265,7 +265,7 @@ NAN_METHOD(Connection::close)
     ConnectionCloseWorker* worker = new ConnectionCloseWorker(callback, self);
     worker->SaveToPersistent("nuodb:Connection", info.This());
     Nan::AsyncQueueWorker(worker);
-    ADD_COUNT(CONNECTIONCLOSE_QUE, QUE, worker->data)
+    ADD_COUNT(CONNECTIONCLOSE_QUE, QUE, worker->data);
 }
 
 void Connection::doClose()
@@ -292,7 +292,7 @@ public:
         : Nan::AsyncWorker(callback), self(self)
     {
         TRACE("CommitWorker::CommitWorker");
-        data = manager.getData();
+        data = manager.getMutableData();
         COUNT_ADD(data, COMMIT_CNT);
     }
 
@@ -306,8 +306,8 @@ public:
     {
         TRACE("CommitWorker::Execute");
         try {
-          ADD_COUNT(COMMIT_DO, DO, data)
-          SUBTRACT_COUNT(COMMIT_DO, DO, data)
+          ADD_COUNT(COMMIT_DO, DO, data);
+          SUBTRACT_COUNT(COMMIT_DO, DO, data);
           self->doCommit();
         } catch (std::exception& e) {
             SetErrorMessage(e.what());
@@ -322,7 +322,7 @@ public:
         Local<Value> argv[] = {
             Nan::Null()
         };
-        SUBTRACT_COUNT(COMMIT_QUE, QUE, data)
+        SUBTRACT_COUNT(COMMIT_QUE, QUE, data);
         callback->Call(1, argv, async_resource);
     }
 
@@ -350,7 +350,7 @@ NAN_METHOD(Connection::commit)
     CommitWorker* worker = new CommitWorker(callback, self);
     worker->SaveToPersistent("nuodb:Connection", info.This());
     Nan::AsyncQueueWorker(worker);
-    ADD_COUNT(COMMIT_QUE, QUE, worker->data)
+    ADD_COUNT(COMMIT_QUE, QUE, worker->data);
 }
 
 void Connection::doCommit()
@@ -376,7 +376,7 @@ public:
         : Nan::AsyncWorker(callback), self(self)
     {
         TRACE("RollbackWorker::RollbackWorker");
-        data = manager.getData();
+        data = manager.getMutableData();
         COUNT_ADD(data, ROLLBACK_CNT);
     }
 
@@ -390,8 +390,8 @@ public:
     {
         TRACE("RollbackWorker::Execute");
         try {
-          ADD_COUNT(ROLLBACK_DO, DO, data)
-          SUBTRACT_COUNT(ROLLBACK_DO, DO, data)
+          ADD_COUNT(ROLLBACK_DO, DO, data);
+          SUBTRACT_COUNT(ROLLBACK_DO, DO, data);
           self->doRollback();
         } catch (std::exception& e) {
             SetErrorMessage(e.what());
@@ -406,7 +406,7 @@ public:
         Local<Value> argv[] = {
             Nan::Null()
         };
-        SUBTRACT_COUNT(ROLLBACK_QUE, QUE, data)
+        SUBTRACT_COUNT(ROLLBACK_QUE, QUE, data);
         callback->Call(1, argv, async_resource);
     }
 
@@ -434,7 +434,7 @@ NAN_METHOD(Connection::rollback)
     RollbackWorker* worker = new RollbackWorker(callback, self);
     worker->SaveToPersistent("nuodb:Connection", info.This());
     Nan::AsyncQueueWorker(worker);
-    ADD_COUNT(ROLLBACK_QUE, QUE, worker->data)
+    ADD_COUNT(ROLLBACK_QUE, QUE, worker->data);
 
 }
 
@@ -462,7 +462,7 @@ class ExecuteWorker : public Nan::AsyncWorker
         : Nan::AsyncWorker(callback), self(self), statement(statement), options(options), error(error), hasResults(false)
     {
         TRACE("ExecuteWorker::ExecuteWorker");
-        data = manager.getData();
+        data = manager.getMutableData();
 	this->_sql = sql;
         COUNT_ADD(data, EXECUTE_CNT);
     }
@@ -478,16 +478,16 @@ class ExecuteWorker : public Nan::AsyncWorker
         TRACE("ExecuteWorker::~Execute");
         if (error) {
             SetErrorMessage(error);
-            SUBTRACT_COUNT(EXECUTE_QUE, QUE, data)
+            SUBTRACT_COUNT(EXECUTE_QUE, QUE, data);
             return;
         }
         try {
-          ADD_COUNT(EXECUTE_DO, DO, data)
-          SUBTRACT_COUNT(EXECUTE_DO, DO, data)
+          ADD_COUNT(EXECUTE_DO, DO, data);
+          SUBTRACT_COUNT(EXECUTE_DO, DO, data);
           hasResults = self->doExecute(statement,this->_sql);
         } catch (std::exception& e) {
             SetErrorMessage(e.what());
-            SUBTRACT_COUNT(EXECUTE_QUE, QUE, data)
+            SUBTRACT_COUNT(EXECUTE_QUE, QUE, data);
         }
     }
 
@@ -505,7 +505,7 @@ class ExecuteWorker : public Nan::AsyncWorker
             Nan::Null(),
             results
         };
-        SUBTRACT_COUNT(EXECUTE_QUE, QUE, data)
+        SUBTRACT_COUNT(EXECUTE_QUE, QUE, data);
         callback->Call(2, argv, async_resource);
     }
 
@@ -595,7 +595,7 @@ NAN_METHOD(Connection::execute)
     ExecuteWorker* worker = new ExecuteWorker(callback, self, statement, options, error, sql);
     worker->SaveToPersistent("nuodb:Connection", info.This());
     Nan::AsyncQueueWorker(worker);
-    ADD_COUNT(EXECUTE_QUE, QUE, worker->data)
+    ADD_COUNT(EXECUTE_QUE, QUE, worker->data);
 }
 
 NuoDB::PreparedStatement* Connection::createStatement(std::string sql, Local<Array> binds)
