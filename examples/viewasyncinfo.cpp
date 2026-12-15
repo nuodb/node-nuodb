@@ -248,9 +248,8 @@ int main() {
 
 	// Draw Bars
         for (int i = 1; i < infodata->count.load(std::memory_order_relaxed); ++i) {
-	    const auto name = NuoJsDataNamesStrings.at(i);
+            const auto name = NuoJsDataNamesStrings.at(i);
             mvwprintw(graphWin, 1 + i, 2, "%-*.*s: ", static_cast<int>(infodata->namelen.load(std::memory_order_relaxed)), static_cast<int>(name.size()), name.data());
-
             
             // Draw # bar
             for (int j = 0; j < infodata->names[i].current.load(std::memory_order_relaxed); ++j) {
@@ -271,15 +270,16 @@ int main() {
         mvwprintw(peakWin, 0, 2, " HighWater Tracker (Current Time: %s) ", getFormattedTime().c_str());
         
         for (int i = 1; i < infodata->count.load(std::memory_order_relaxed); ++i) {
-	    const auto name = NuoJsDataNamesStrings.at(i);
+            const auto name = NuoJsDataNamesStrings.at(i);
             mvwprintw(peakWin, 1 + i, 2, "%.*s: %d at %s", 
 	        static_cast<int>(name.size()), name.data(), infodata->names[i].high.load(std::memory_order_relaxed), formatHostTime(infodata->names[i].hightime.load(std::memory_order_relaxed)).c_str());
-                //NuoJsDataNamesStrings.at(i).c_str(), infodata->names[i].high.load(std::memory_order_relaxed), formatNanoseconds(infodata->names[i].hightime.load(std::memory_order_relaxed)).c_str());
-                //NuoJsDataNamesStrings.at(i).c_str(), infodata->names[i].high.load(std::memory_order_relaxed), formatIso8601Utc(infodata->names[i].hightime.load(std::memory_order_relaxed)).c_str());
-                //NuoJsDataNamesStrings.at(i).c_str(), infodata->names[i].high.load(std::memory_order_relaxed), formatUtcCxx17(infodata->names[i].hightime.load(std::memory_order_relaxed)).c_str());
-                //NuoJsDataNamesStrings.at(i).c_str(), infodata->names[i].high.load(std::memory_order_relaxed), formatHostTimeWithOffset(infodata->names[i].hightime.load(std::memory_order_relaxed)).c_str());
-                //NuoJsDataNamesStrings.at(i).c_str(), infodata->names[i].high.load(std::memory_order_relaxed), formatHostTimeSeconds(infodata->names[i].hightime.load(std::memory_order_relaxed)).c_str());
+//              static_cast<int>(name.size()), name.data(), infodata->names[i].high.load(std::memory_order_relaxed), formatNanoseconds(infodata->names[i].hightime.load(std::memory_order_relaxed)).c_str());
+//              static_cast<int>(name.size()), name.data(), infodata->names[i].high.load(std::memory_order_relaxed), formatIso8601Utc(infodata->names[i].hightime.load(std::memory_order_relaxed)).c_str());
+//              static_cast<int>(name.size()), name.data(), infodata->names[i].high.load(std::memory_order_relaxed), formatUtcCxx17(infodata->names[i].hightime.load(std::memory_order_relaxed)).c_str());
+//              static_cast<int>(name.size()), name.data(), infodata->names[i].high.load(std::memory_order_relaxed), formatHostTimeWithOffset(infodata->names[i].hightime.load(std::memory_order_relaxed)).c_str());
+//              static_cast<int>(name.size()), name.data(), infodata->names[i].high.load(std::memory_order_relaxed), formatHostTimeSeconds(infodata->names[i].hightime.load(std::memory_order_relaxed)).c_str());
         }
+
         wrefresh(peakWin);
 	
         // --- Render Total Window ---
@@ -288,8 +288,8 @@ int main() {
         mvwprintw(totalWin, 0, 2, " Total Tracker ");
         
         for (int i = 1; i < infodata->count.load(std::memory_order_relaxed); ++i) {
-		const auto name = NuoJsDataNamesStrings.at(i);
-                mvwprintw(totalWin, 1 + i, 2, "%.*s: %d", static_cast<int>(name.size()), name.data(), infodata->names[i].total.load(std::memory_order_relaxed));
+            const auto name = NuoJsDataNamesStrings.at(i);
+            mvwprintw(totalWin, 1 + i, 2, "%.*s: %d", static_cast<int>(name.size()), name.data(), infodata->names[i].total.load(std::memory_order_relaxed));
 
         }
         wrefresh(totalWin);
