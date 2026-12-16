@@ -157,7 +157,15 @@ void NuoJsDataManager::initialize(bool create) {
             close(shm_fd);
             shm_fd = -1;
 
+	    if (rawPtr == nullptr) {
+                throw std::runtime_error("Cannot construct NuoJsData in null shared memory pointer");
+            }
+
             NuoJsData* header = new (rawPtr) NuoJsData();
+            if (header == nullptr) {
+                throw std::runtime_error("Placement new returned nullptr for NuoJsData");
+            }
+
             mutablePtr = header;
             readOnlyPtr = header;
             mappedSize = shm_size;
@@ -230,6 +238,10 @@ void NuoJsDataManager::initialize(bool create) {
             if (header->pid.load(std::memory_order_acquire) == 0) {
                 munmap(rawPtr, shm_size);
                 throw std::runtime_error("Shared memory segment is not yet initialized by creator");
+            }
+
+	    if (header == nullptr) {
+                throw std::runtime_error("Header for Read Only Shared Memory is unexpectantly null");
             }
 
             mutablePtr = nullptr;

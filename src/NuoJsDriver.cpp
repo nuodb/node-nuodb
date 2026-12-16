@@ -186,7 +186,7 @@ NAN_METHOD(Driver::connect)
 
     Nan::Callback* callback = new Nan::Callback(info[1].As<Function>());
 
-    // the es code guarantees that the first arg are connection options
+    // the js code guarantees that the first arg are connection options
 
     if (!info[0]->IsObject()) {
         std::string message = ErrMsg::get(ErrMsgType::errInvalidParamType, 0);
@@ -205,8 +205,8 @@ NAN_METHOD(Driver::connect)
 
     ConnectWorker* worker = new ConnectWorker( callback, Nan::ObjectWrap::Unwrap<Driver>(info.This()), params);
     worker->SaveToPersistent("nuodb:Driver", info.This());
-    Nan::AsyncQueueWorker(worker);
     ADD_COUNT(CONNECT_QUE,QUE,worker->data);
+    Nan::AsyncQueueWorker(worker);
 }
 
 
@@ -214,7 +214,7 @@ NAN_METHOD(Driver::connect)
 NAN_METHOD(Driver::GetAsyncJSON) {
   try {
     NuoJsDataManager& manager = NuoJsDataManager::getInstance(false);
-    NuoJsData* data = manager.getMutableData();
+    const NuoJsData* data = manager.getReadOnlyData();
 
     v8::Local<v8::Object> resultObj = Nan::New<v8::Object>();
     std::string formattedTime = format_time_point(std::chrono::system_clock::now());

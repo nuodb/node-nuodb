@@ -155,8 +155,8 @@ NAN_METHOD(ResultSet::close)
 
     ResultSetCloseWorker* worker = new ResultSetCloseWorker(callback, self);
     worker->SaveToPersistent("nuodb:ResultSet", info.This());
-    Nan::AsyncQueueWorker(worker);
     ADD_COUNT(RESULTSETCLOSE_QUE, QUE, worker->data);
+    Nan::AsyncQueueWorker(worker);
 }
 
 void ResultSet::doClose()
@@ -277,8 +277,8 @@ NAN_METHOD(ResultSet::getRows)
 
     GetRowsWorker* worker = new GetRowsWorker(callback, self, rowsToRead);
     worker->SaveToPersistent("nuodb:ResultSet", info.This());
-    Nan::AsyncQueueWorker(worker);
     ADD_COUNT(GETROWS_QUE, QUE, worker->data);
+    Nan::AsyncQueueWorker(worker);
 }
 
 static Local<Function> dateConstructor = Local<Function>::Cast(
