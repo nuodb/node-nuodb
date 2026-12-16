@@ -6,6 +6,7 @@
 #include <iomanip>
 #include <sstream>
 #include "NuoJsData.h"
+#include <iostream>
 
 using namespace std;
 
@@ -22,10 +23,34 @@ std::string format_time_point(std::chrono::system_clock::time_point tp) {
     return oss.str();
 }
 
+std::string formatNanoseconds(int64_t ns_count) {
+    using namespace std::chrono;
+
+    nanoseconds ns{ns_count};
+    seconds sec = duration_cast<seconds>(ns);
+    nanoseconds subsec = ns - sec;
+
+    std::time_t tt = sec.count();
+    std::tm tm_buf{};
+
+    // Use thread-safe gmtime_r (POSIX) or gmtime_s (Windows) instead of std::gmtime
+#if defined(_WIN32)
+    gmtime_s(&tm_buf, &tt);
+#else
+    gmtime_r(&tt, &tm_buf); // Swap to localtime_r(&tt, &tm_buf) for local time
+#endif
+
+    std::ostringstream oss;
+    oss << std::put_time(&tm_buf, "%Y-%m-%d %H:%M:%S")
+        << '.' << std::setfill('0') << std::setw(9) << subsec.count();
+
+    return oss.str();
+}
+
 int main() {
   try {
     NuoJsDataManager& manager = NuoJsDataManager::getInstance(false);
-    NuoJsData* data = manager.getData();
+    const NuoJsData* data = manager.getReadOnlyData();
 //    std::cout << "{";
 //    std::cout << "\"snaps\":[";
     std::cout << "{";
@@ -36,7 +61,7 @@ int main() {
       std::cout << "\"name\":" << "\"" << NuoJsDataNamesStrings.at(i) << "\",";
       std::cout << "\"current\":" << data->names[i].current.load(std::memory_order_relaxed) << ",";
       std::cout << "\"high\":" << data->names[i].high.load(std::memory_order_relaxed) << ",";
-      std::cout << "\"hightime\":\"" << format_time_point(data->names[i].hightime.load(std::memory_order_relaxed)) << "\",";
+      std::cout << "\"hightime\":\"" << formatNanoseconds(data->names[i].hightime.load(std::memory_order_relaxed)) << "\",";
       std::cout << "\"total\":" << data->names[i].total.load(std::memory_order_relaxed);
       std::cout << "}";
       if (i < data->count-1) {

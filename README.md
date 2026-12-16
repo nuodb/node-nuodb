@@ -10,7 +10,8 @@ nuodb driver supports basic features of the NuoDB Database and NuoDB C++ client.
 
 ## Dependencies
 
-Node 22.14.0
+Node 24.24.0
+GCC 12 or higher
 
 ## Installation
 

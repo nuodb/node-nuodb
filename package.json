@@ -3,7 +3,7 @@
   "author": "Dassault Systèmes SE",
   "description": "The official NuoDB database driver for Node.js. Provides a high-level SQL API on top of the NuoDB Node.js Addon.",
   "license": "BSD-3-Clause",
-  "version": "4.2.1",
+  "version": "4.2.2",
   "main": "index.js",
   "keywords": [
     "nuodb",
@@ -26,9 +26,9 @@
   "dependencies": {
     "bindings": "^1.5.0",
     "express": "^5.1.0",
-    "nan": "^2.23.0",
+    "nan": "^2.30.0",
     "nconf": "^0.13.0",
-    "node-gyp": "^11.4.1",
+    "node-gyp": "^13.2.0",
     "pino": "^9.9.0",
     "segfault-handler": "^1.3.0",
     "yargs": "^17.7.2"
@@ -36,25 +36,33 @@
   "devDependencies": {
     "async": "^3.2.3",
     "eslint": "^9.34.0",
-    "js-beautify": "^1.15.4",
-    "mocha": "^11.7.1",
+    "js-beautify": "^2.0.3",
+    "mocha": "^12.0.3",
     "nyc": "^17.1.0",
     "okay": "^1.0.0",
     "should": "^13.2.3"
   },
   "scripts": {
     "prepare": "bash scripts/fetch-client-from-docker.sh && npm run build",
-    "build": "node-gyp rebuild --release",
+    "build": "node-gyp configure && node-gyp build",
+    "build:debug": "node-gyp configure --debug && node-gyp build --debug",
     "mocha-list": "mocha",
     "lint": "eslint index.js lib/*.js test/*.js",
-    "this-test": "node-gyp rebuild -d && npm run lint && mocha --timeout 10000 --reporter spec --bail --check-leaks ",
-    "this-coverage": "node-gyp rebuild -d && npm run lint && nyc --reporter=lcov --reporter=text-lcov mocha --timeout 10000 --reporter spec --bail --check-leaks ",
-    "test": "node-gyp rebuild -d && mocha --reporter spec --timeout 10000 --check-leaks test/",
-    "test-smoke": "node-gyp rebuild -d && npm run lint && mocha --reporter spec --timeout 10000 --check-leaks --exclude='test/nightly/**' test/",
-    "coverage-smoke": "node-gyp rebuild -d && npm run lint && nyc --report-dir /coverage --reporter=lcov --reporter=text-lcov mocha --reporter spec --timeout 10000 --check-leaks --exclude='test/nightly/**' test/",
-    "test-nightly": "node-gyp rebuild -d && npm run lint && mocha --reporter spec --timeout 10000 --check-leaks test/nightly/ test/shutdown/",
-    "shutdown": "node-gyp rebuild -d && mocha --reporter spec --timeout 10000 --check-leaks test/shutdown/",
-    "valgrind": "node-gyp rebuild -d && G_SLICE=always-malloc G_DEBUG=gc-friendly valgrind -v --tool=memcheck --leak-check=full --show-reachable=yes --num-callers=40 --log-file=/valgrind/valgrind.log $(which node) valgrind.js",
-    "valgrind-test": "node-gyp rebuild -d && G_SLICE=always-malloc G_DEBUG=gc-friendly valgrind -v --tool=memcheck --leak-check=full --show-reachable=yes --num-callers=40 --log-file=/valgrind/valgrind.log mocha --reporter spec --bail --check-leaks test/"
+    "this-test": "node-gyp rebuild && npm run lint && mocha --timeout 10000 --reporter spec --bail --check-leaks ",
+    "this-coverage": "node-gyp rebuild && npm run lint && nyc --reporter=lcov --reporter=text-lcov mocha --timeout 10000 --reporter spec --bail --check-leaks ",
+    "test": "node-gyp rebuild && mocha --reporter spec --timeout 10000 --check-leaks test/",
+    "test:debug": "BUILD_TYPE=Debug mocha --reporter spec --timeout 10000 --check-leaks test/",
+    "test-smoke": "node-gyp rebuild && npm run lint && mocha --reporter spec --timeout 10000 --check-leaks --exclude='test/nightly/**' test/",
+    "test-smoke-config": "BUILD_TYPE=Release mocha --reporter spec --timeout 10000 --check-leaks --exclude='test/nightly/**' test/",
+    "test-smoke-config:debug": "BUILD_TYPE=Debug mocha --reporter spec --timeout 10000 --check-leaks --exclude='test/nightly/**' test/",
+    "coverage-smoke": "node-gyp rebuild && npm run lint && nyc --report-dir /coverage --reporter=lcov --reporter=text-lcov mocha --reporter spec --timeout 10000 --check-leaks --exclude='test/nightly/**' test/",
+    "test-nightly": "node-gyp rebuild && npm run lint && mocha --reporter spec --timeout 10000 --check-leaks test/nightly/ test/shutdown/",
+    "shutdown": "node-gyp rebuild && mocha --reporter spec --timeout 10000 --check-leaks test/shutdown/",
+    "valgrind": "node-gyp rebuild && G_SLICE=always-malloc G_DEBUG=gc-friendly valgrind -v --tool=memcheck --leak-check=full --show-reachable=yes --num-callers=40 --log-file=/valgrind/valgrind.log $(which node) valgrind.js",
+    "valgrind-test": "node-gyp rebuild && G_SLICE=always-malloc G_DEBUG=gc-friendly valgrind -v --tool=memcheck --leak-check=full --show-reachable=yes --num-callers=40 --log-file=/valgrind/valgrind.log mocha --reporter spec --bail --check-leaks test/",
+    "clean": "node-gyp clean"
+  },
+  "allowScripts": {
+    "segfault-handler@1.3.0": true
   }
 }

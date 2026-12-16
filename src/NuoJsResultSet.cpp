@@ -88,7 +88,7 @@ public:
         : Nan::AsyncWorker(callback), self(self)
     {
         TRACE("ResultSetCloseWorker::ResultSetCloseWorker");
-        data = manager.getData();
+        data = manager.getMutableData();
         COUNT_ADD(data, RESULTSETCLOSE_CNT);
     }
 
@@ -107,13 +107,13 @@ public:
     {
         TRACE("ResultSetCloseWorker::Execute");
         try {
-          ADD_COUNT(RESULTSETCLOSE_DO, DO, data)
-          SUBTRACT_COUNT(RESULTSETCLOSE_DO, DO, data)
+          ADD_COUNT(RESULTSETCLOSE_DO, DO, data);
+          SUBTRACT_COUNT(RESULTSETCLOSE_DO, DO, data);
           self->doClose();
         } catch (std::exception& e) {
             std::string message = ErrMsg::get(ErrMsgType::errFailedCloseResultSet, e.what());
             SetErrorMessage(message.c_str());
-            SUBTRACT_COUNT(RESULTSETCLOSE_QUE, QUE, data)
+            SUBTRACT_COUNT(RESULTSETCLOSE_QUE, QUE, data);
         }
     }
 
@@ -128,7 +128,7 @@ public:
         Local<Value> argv[] = {
             Nan::Null()
         };
-        SUBTRACT_COUNT(RESULTSETCLOSE_QUE, QUE, data)
+        SUBTRACT_COUNT(RESULTSETCLOSE_QUE, QUE, data);
         callback->Call(1, argv, async_resource);
     }
 
@@ -155,8 +155,8 @@ NAN_METHOD(ResultSet::close)
 
     ResultSetCloseWorker* worker = new ResultSetCloseWorker(callback, self);
     worker->SaveToPersistent("nuodb:ResultSet", info.This());
+    ADD_COUNT(RESULTSETCLOSE_QUE, QUE, worker->data);
     Nan::AsyncQueueWorker(worker);
-    ADD_COUNT(RESULTSETCLOSE_QUE, QUE, worker->data)
 }
 
 void ResultSet::doClose()
@@ -184,7 +184,7 @@ public:
         : Nan::AsyncWorker(callback), self(self), count(count)
     {
         TRACE("GetRowsWorker::GetRowsWorker");
-        data = manager.getData();
+        data = manager.getMutableData();
         COUNT_ADD(data, GETROWS_CNT);
     }
 
@@ -204,13 +204,13 @@ public:
     {
         TRACE("GetRowsWorker::Execute");
         try {
-          ADD_COUNT(GETROWS_DO, DO, data)
-          SUBTRACT_COUNT(GETROWS_DO, DO, data)
+          ADD_COUNT(GETROWS_DO, DO, data);
+          SUBTRACT_COUNT(GETROWS_DO, DO, data);
           self->doGetRows(count);
         } catch (std::exception& e) {
             std::string message = ErrMsg::get(ErrMsgType::errGetRows, e.what());
             SetErrorMessage(message.c_str());
-            SUBTRACT_COUNT(GETROWS_QUE, QUE, data)
+            SUBTRACT_COUNT(GETROWS_QUE, QUE, data);
         }
     }
 
@@ -227,7 +227,7 @@ public:
             Nan::Null(),
             rows
         };
-        SUBTRACT_COUNT(GETROWS_QUE, QUE, data)
+        SUBTRACT_COUNT(GETROWS_QUE, QUE, data);
         callback->Call(2, argv, async_resource);
 
     }
@@ -277,8 +277,8 @@ NAN_METHOD(ResultSet::getRows)
 
     GetRowsWorker* worker = new GetRowsWorker(callback, self, rowsToRead);
     worker->SaveToPersistent("nuodb:ResultSet", info.This());
+    ADD_COUNT(GETROWS_QUE, QUE, worker->data);
     Nan::AsyncQueueWorker(worker);
-    ADD_COUNT(GETROWS_QUE, QUE, worker->data)
 }
 
 static Local<Function> dateConstructor = Local<Function>::Cast(
